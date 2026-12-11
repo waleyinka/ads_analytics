@@ -18,24 +18,11 @@ env:
   DATABRICKS_HTTP_PATH: ${{ secrets.DATABRICKS_HTTP_PATH }}
   DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
   DBT_CI_CATALOG: marketing_data
-  
+
   # Every PR builds in its own schemas: ci_pr_42_staging, ci_pr_42_marts, ...
   DBT_CI_SCHEMA: ci_pr_${{ github.event.pull_request.number }}
 
 jobs:
-
-  lint:
-    name: SQL lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - name: Install dependencies (exact versions from uv.lock)
-        run: uv sync --frozen
-      - name: Install dbt packages
-        run: uv run dbt deps
-      - name: Lint models
-        run: uv run sqlfluff lint dbt/models
 
   build:
     name: dbt build (CI)
@@ -49,6 +36,12 @@ jobs:
         run: uv run dbt deps
       - name: Check connection
         run: uv run dbt debug --target ci
+      # Drop this PR's schemas from earlier pushes, so every run builds
+      # from scratch (no stale incremental tables, no schema-change failures).
+      - name: Start from empty PR schemas
+        run: >
+          uv run dbt run-operation drop_ci_schemas
+          --args '{schema_name: ${{ env.DBT_CI_SCHEMA }}}' --target ci
       # Elementary's tables must exist before its tests run (see Phase 8).
       - name: Create Elementary tables
         run: uv run dbt run --select elementary --target ci
@@ -63,3 +56,19 @@ jobs:
         with:
           name: dbt-docs-pr-${{ github.event.pull_request.number }}
           path: dbt/target/static_index.html
+
+  lint:
+    name: SQL lint
+    # Runs after build, so the CI tables exist and sqlfluff always checks
+    # the same (incremental) version of fct_ad_performance_daily.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install dependencies (exact versions from uv.lock)
+        run: uv sync --frozen
+      - name: Install dbt packages
+        run: uv run dbt deps
+      - name: Lint models
+        run: uv run sqlfluff lint dbt/models
