@@ -8,3 +8,4 @@ dbt/.user.yml
 docs/
 .env.prod
 !.env.example
+.DS_Store
