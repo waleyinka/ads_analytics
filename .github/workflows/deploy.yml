@@ -43,6 +43,10 @@ jobs:
       - name: Build and test production
         run: uv run dbt build --target prod --exclude-resource-type unit_test
 
+      # site/ is not in the repo; the report and docs are written into it.
+      - name: Create site folder
+        if: always()
+        run: mkdir -p site/elementary
       - name: Generate docs
         if: always()
         run: uv run dbt docs generate --static --target prod
