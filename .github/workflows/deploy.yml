@@ -1,13 +1,24 @@
-                                         ////'/.......
-                                         \' progress: false
+# Merge to main: prod build, publish docs and report
+
+name: Deploy to production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:          # also allows a manual run from the Actions tab
+
+# Never run two production deploys at once; queue them instead.
+concurrency:
+  group: production
+  cancel-in-progress: false
 
 jobs:
 
   deploy:
     name: dbt build (prod)
     runs-on: ubuntu-latest
-    # Releases the SP secrets, and only on main (environment rule).1  q
-    environment: production]
+    # Releases the SP secrets, and only on main (environment rule).
+    environment: production
     env:
       DBT_PROJECT_DIR: dbt
       DBT_PROFILES_DIR: dbt
