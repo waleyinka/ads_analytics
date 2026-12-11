@@ -18,11 +18,12 @@ with source as (
 
     {% if is_incremental() %}
         -- Reprocess the last N days so restated platform numbers are merged in.
-        WHERE unioned.ad_date >= (
-            SELECT date_sub (
-                max(loaded.ad_date), {{ var('lookback_days', 3) }}   
-            )
-            FROM {{ this }} AS loaded
+        where unioned.ad_date >= (
+            select
+                date_sub(
+                    max(loaded.ad_date), {{ var('lookback_days', 3) }}
+                )
+            from {{ this }} as loaded
         )
     {% endif %}
 
